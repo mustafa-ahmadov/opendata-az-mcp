@@ -208,7 +208,6 @@ See [Mistral Vibe MCP configuration](https://github.com/mistralai/mistral-vibe?t
 ### Prerequisites
 
 - [uv](https://github.com/astral-sh/uv) (recommended) or Python 3.13+ with pip
-- Git
 
 ### 1. Clone and install
 
