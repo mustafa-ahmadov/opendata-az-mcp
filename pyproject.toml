@@ -1,17 +1,15 @@
 [project]
-name = "datagouv-mcp"
+name = "opendata-az-mcp"
 dynamic = ["version"]
-description = "Model Context Protocol (MCP) server for interacting with data.gouv.fr datasets and resources via LLM chatbots"
+description = "Model Context Protocol (MCP) server for the Republic of Azerbaijan Open Data Portal (opendata.az) — search datasets, read metadata, get resource download links via LLM chatbots"
 authors = [
-    {name = "data.gouv.fr", email = "opendatateam@data.gouv.fr"}
+    {name = "Opendata.az MCP", email = "mustafahmdov@gmail.com"}
 ]
 readme = "README.md"
 requires-python = ">=3.13,<3.15"
 dependencies = [
     "httpx>=0.28.0",
     "mcp>=1.25.0,<2",
-    "pyyaml>=6.0",
-    "sentry-sdk>=2.54.0",
 ]
 
 [build-system]

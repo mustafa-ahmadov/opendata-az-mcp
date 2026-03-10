@@ -10,9 +10,6 @@ WORKDIR /app
 ADD . /app/
 RUN uv sync --frozen
 
-# Expose port (default 8000, configurable via MCP_PORT env var)
-EXPOSE 8000
-
-# Run
+# Run MCP server over stdio (no HTTP by default)
 ENTRYPOINT ["uv", "run"]
-CMD ["python", "main.py"]
+CMD ["main.py"]

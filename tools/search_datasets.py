@@ -1,117 +1,59 @@
-import logging
+"""Search the opendata.az catalog by keyword."""
 
+import httpx
 from mcp.server.fastmcp import FastMCP
 
-from helpers import datagouv_api_client
-
-logger = logging.getLogger("datagouv_mcp")
-
-
-def clean_search_query(query: str) -> str:
-    """
-    Clean search query by removing generic stop words that are not typically
-    present in dataset metadata but are often added by users.
-
-    The API uses strict AND logic, so adding generic words like "données"
-    that don't appear in metadata causes searches to return zero results.
-
-    Args:
-        query: Original search query
-
-    Returns:
-        Cleaned query with stop words removed
-    """
-    # Stop words that are generic and often not in dataset metadata
-    # These are words users commonly add but that break AND-based searches
-    stop_words = {
-        "données",
-        "donnee",
-        "donnees",
-        "fichier",
-        "fichiers",
-        "fichier de",
-        "fichiers de",
-        "tableau",
-        "tableaux",
-        "csv",
-        "excel",
-        "xlsx",
-        "json",
-        "xml",
-    }
-
-    # Split query into words, preserving spacing
-    words = query.split()
-    # Filter out stop words (case-insensitive)
-    cleaned_words = [word for word in words if word.lower().strip() not in stop_words]
-
-    # Rejoin words, preserving original spacing pattern
-    cleaned_query = " ".join(cleaned_words)
-    # Clean up multiple spaces
-    cleaned_query = " ".join(cleaned_query.split())
-
-    if cleaned_query != query:
-        logger.debug("Cleaned search query: '%s' -> '%s'", query, cleaned_query)
-
-    return cleaned_query
+from helpers import ckan_client
 
 
 def register_search_datasets_tool(mcp: FastMCP) -> None:
     @mcp.tool()
-    async def search_datasets(query: str, page: int = 1, page_size: int = 20) -> str:
+    async def search_datasets(query: str, limit: int = 10) -> str:
         """
-        Search for datasets on data.gouv.fr by keywords.
+        Search the Azerbaijan Open Data Portal (opendata.az) for datasets by keyword.
 
-        This is typically the first step in exploring data.gouv.fr.
-        Use short, specific queries (the API uses AND logic, so generic words
-        like "données" or "fichier" may return zero results).
-
-        Typical workflow: search_datasets → list_dataset_resources → query_resource_data.
+        Use this when the user asks for datasets on a topic (e.g. transport, health, economy).
+        Returns a list of dataset titles, IDs, and short descriptions so you can suggest
+        get_dataset_info(dataset_id) next for details and resource list.
         """
-        # Clean the query to remove generic stop words that break AND-based searches
-        cleaned_query = clean_search_query(query)
+        try:
+            response = await ckan_client.package_search(query=query, rows=limit)
+        except httpx.HTTPStatusError as e:
+            if e.response.status_code == 404:
+                return f"No results or API unavailable for query: '{query}'."
+            return f"Error: HTTP {e.response.status_code} - {e!s}"
+        except httpx.TimeoutException:
+            return "Error: Request timed out. The opendata.az API may be slow; try again."
+        except Exception as e:
+            return f"Error: {e!s}"
 
-        # Try with cleaned query first
-        result = await datagouv_api_client.search_datasets(
-            query=cleaned_query, page=page, page_size=page_size
-        )
-
-        # Format the result as text content
-        datasets = result.get("data", [])
-
-        # Fallback: if cleaned query returns no results and it differs from original,
-        # try with the original query
-        if not datasets and cleaned_query != query:
-            logger.debug(
-                "No results with cleaned query '%s', trying original query '%s'",
-                cleaned_query,
-                query,
-            )
-            result = await datagouv_api_client.search_datasets(
-                query=query, page=page, page_size=page_size
-            )
-            datasets = result.get("data", [])
+        result = response.get("result", {})
+        datasets = result.get("results", [])
+        total = result.get("count", len(datasets))
 
         if not datasets:
             return f"No datasets found for query: '{query}'"
 
-        content_parts = [
-            f"Found {result.get('total', len(datasets))} dataset(s) for query: '{query}'",
-            f"Page {result.get('page', 1)} of results:\n",
+        parts = [
+            f"Found {total} dataset(s) for query: '{query}'",
+            f"Showing up to {limit}:\n",
         ]
-        for i, ds in enumerate(datasets, 1):
-            content_parts.append(f"{i}. {ds.get('title', 'Untitled')}")
-            content_parts.append(f"   ID: {ds.get('id')}")
-            if ds.get("description_short"):
-                desc = ds.get("description_short", "")[:200]
-                content_parts.append(f"   Description: {desc}...")
-            if ds.get("organization"):
-                content_parts.append(f"   Organization: {ds.get('organization')}")
-            if ds.get("tags"):
-                tags = ", ".join(ds.get("tags", [])[:5])
-                content_parts.append(f"   Tags: {tags}")
-            content_parts.append(f"   Resources: {ds.get('resources_count', 0)}")
-            content_parts.append(f"   URL: {ds.get('url')}")
-            content_parts.append("")
+        for i, pkg in enumerate(datasets, 1):
+            title = pkg.get("title") or "Untitled"
+            pkg_id = pkg.get("id") or pkg.get("name") or ""
+            notes = (pkg.get("notes") or "")[:200]
+            org = pkg.get("organization")
+            org_name = org.get("title", org.get("name", "")) if isinstance(org, dict) else str(org) if org else ""
+            tags = pkg.get("tags", [])
+            tag_names = [t.get("name", t) if isinstance(t, dict) else t for t in tags[:5]]
+            parts.append(f"{i}. {title}")
+            parts.append(f"   ID: {pkg_id}")
+            if notes:
+                parts.append(f"   Description: {notes}...")
+            if org_name:
+                parts.append(f"   Organization: {org_name}")
+            if tag_names:
+                parts.append(f"   Tags: {', '.join(str(t) for t in tag_names)}")
+            parts.append("")
 
-        return "\n".join(content_parts)
+        return "\n".join(parts)

@@ -1,5 +1,9 @@
-"""User-Agent sent to data.gouv.fr services for identification and support."""
+"""User-Agent sent to opendata.az for identification and support."""
 
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
-USER_AGENT = f"datagouv-mcp/{version('datagouv-mcp')}"
+try:
+    _version = version("opendata-az-mcp")
+except PackageNotFoundError:
+    _version = "0.0.0"
+USER_AGENT = f"opendata-az-mcp/{_version}"

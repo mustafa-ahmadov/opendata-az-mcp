@@ -1,21 +1,10 @@
 services:
-  datagouv-mcp:
+  opendata-az-mcp:
     build:
       context: .
       dockerfile: Dockerfile
-    image: datagouv-mcp:latest
-    ports:
-      - "${MCP_PORT:-8000}:${MCP_PORT:-8000}"
+    image: opendata-az-mcp:latest
+    # MCP server runs over stdio; no HTTP port unless you add one.
     environment:
-      - MCP_HOST=${MCP_HOST:-0.0.0.0}
-      - MCP_PORT=${MCP_PORT:-8000}
-      - DATAGOUV_API_ENV=${DATAGOUV_API_ENV:-prod}
-      - MATOMO_SITE_ID=${MATOMO_SITE_ID}
-      - MATOMO_AUTH_TOKEN=${MATOMO_AUTH_TOKEN}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import os, urllib.request; port = os.getenv('MCP_PORT', '8000'); urllib.request.urlopen(f'http://localhost:{port}/health')"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
