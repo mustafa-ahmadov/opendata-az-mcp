@@ -4,11 +4,6 @@
 
 Model Context Protocol (MCP) server that allows AI chatbots (Claude, ChatGPT, Cursor, etc.) to search, explore, and get download links for datasets from [opendata.az](https://opendata.az), the Republic of Azerbaijan's Open Data Portal, directly through conversation.
 
-Instead of manually browsing the portal, you can ask your AI:
-
-- *"What datasets are available regarding public transport in Azerbaijan?"*
-- *"Find me the CSV download link for the latest healthcare statistics."*
-
 > **Note:** This server uses **STDIO transport** only (no public HTTP endpoint). You run it locally; your chatbot starts the server process and talks to it via standard input/output. Replace `PATH_TO_OPENDATA_AZ_MCP` in the configs below with the full path to your cloned repo (e.g. `C:\Users\You\opendata-az-mcp` on Windows or `/home/you/opendata-az-mcp` on Linux/macOS).
 
 ## Connect your chatbot to the MCP server
